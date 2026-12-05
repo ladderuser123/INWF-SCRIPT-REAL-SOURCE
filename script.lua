@@ -226,7 +226,7 @@ local conn = RunService.RenderStepped:Connect(function()
     end
 end)
 
-RunService.RenderStepped:Connect(function()
+local conn2 = RunService.RenderStepped:Connect(function()
     if not UI.Parent then
         return
     end
@@ -241,14 +241,15 @@ RunService.RenderStepped:Connect(function()
                         zone.Size = Vector3.new(50, 50, 2)
                     else
                         zone.Position = base_away_pos
+                        zone.Size = base_best_size
                     end
-                end
-
-                if not OriginalPositions[zone] then
+                else
+                                    if not OriginalPositions[zone] then
                     OriginalPositions[zone] = zone.Position
                 end
 
                 zone.Position = base_away_pos
+                end
             end
         end
     else
@@ -263,6 +264,7 @@ end)
 
 Delete.MouseButton1Click:Connect(function()
     conn:Disconnect()
+    conn2:Disconnect()
 
     for zone, position in pairs(OriginalPositions) do
         if zone.Parent then
