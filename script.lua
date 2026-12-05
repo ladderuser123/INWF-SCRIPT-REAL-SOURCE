@@ -232,10 +232,23 @@ RunService.RenderStepped:Connect(function()
     end
 
     if bool00 and not stop_bool00 then
-        for zone, position in pairs(OriginalPositions) do
-            if zone.Parent then
-                zone.Position = base_best_pos
-                zone.Size = base_best_size
+        for _, zone in ipairs(Zones:GetChildren()) do
+            if zone:IsA("BasePart") then
+
+                if zone == BEST then
+                    if zone:GetAttribute("MULT") == 2 then
+                        zone.Position = base_best_pos
+                        zone.Size = Vector3.new(50, 50, 2)
+                    else
+                        zone.Position = base_away_pos
+                    end
+                end
+
+                if not OriginalPositions[zone] then
+                    OriginalPositions[zone] = zone.Position
+                end
+
+                zone.Position = base_away_pos
             end
         end
     else
