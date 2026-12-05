@@ -226,10 +226,9 @@ local function getPromptWorldPos(prompt)
 	if parent:IsA("Attachment") then
 		return parent.WorldPosition
 	elseif parent:IsA("BasePart") then
-		return parent:PointToWorldSpace(prompt.ExtentsOffset)
+		return parent.Position
 	elseif parent:IsA("Model") then
-		local pivot = parent:GetPivot()
-		return pivot:PointToWorldSpace(prompt.ExtentsOffset)
+		return parent:GetPivot().Position
 	end
 	return nil
 end
