@@ -213,6 +213,37 @@ local function triggerPrompt(prompt)
 	end)
 end
 
+local function checkAimedPrompts()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { LocalPlayer.Character }
+
+	local result = workspace:Raycast(camera.CFrame.Position, camera.CFrame.LookVector * 2048, params)
+	if not result or not result.Instance then
+		return
+	end
+
+	local hitInstance = result.Instance
+	for _, descendant in ipairs(hitInstance:GetDescendants()) do
+		if descendant:IsA("ProximityPrompt") then
+			triggerPrompt(descendant)
+		end
+	end
+
+	if hitInstance.Parent then
+		for _, descendant in ipairs(hitInstance.Parent:GetDescendants()) do
+			if descendant:IsA("ProximityPrompt") then
+				triggerPrompt(descendant)
+			end
+		end
+	end
+end
+
 local conn = RunService.RenderStepped:Connect(function()
 	if not UI.Parent then
 		return
@@ -232,11 +263,7 @@ local conn = RunService.RenderStepped:Connect(function()
 	end
 
 	if autoPressPrompts then
-		for _, descendant in ipairs(workspace:GetDescendants()) do
-			if descendant:IsA("ProximityPrompt") then
-				triggerPrompt(descendant)
-			end
-		end
+		checkAimedPrompts()
 	end
 end)
 
