@@ -183,7 +183,7 @@ end)
 local og_hold_dur = {}
 local using = {}
 local promptScanTimer = 0
-local PROMPT_SCAN_INTERVAL = 0.15
+local PROMPT_SCAN_INTERVAL = 0.03
 
 local function restorePrompts()
 	for prompt, holdDuration in pairs(og_hold_dur) do
@@ -192,6 +192,27 @@ local function restorePrompts()
 		end
 	end
 	table.clear(og_hold_dur)
+end
+
+local function triggerPrompt(prompt)
+	if not prompt or not prompt.Parent or not prompt:IsA("ProximityPrompt") or not prompt.Enabled then
+		return
+	end
+
+	if using[prompt] then
+		return
+	end
+
+	local delayTime = math.max(0, prompt.HoldDuration) + 0.01
+	using[prompt] = true
+	prompt:InputHoldBegin()
+
+	task.delay(delayTime, function()
+		if prompt and prompt.Parent then
+			prompt:InputHoldEnd()
+		end
+		using[prompt] = nil
+	end)
 end
 
 local conn = RunService.RenderStepped:Connect(function(dt)
@@ -220,17 +241,8 @@ local conn = RunService.RenderStepped:Connect(function(dt)
 
 	if autoPressPrompts then
 		for _, descendant in ipairs(workspace:GetDescendants()) do
-			if descendant:IsA("ProximityPrompt") and not using[descendant] then
-				using[descendant] = true
-				local holdTime = descendant.HoldDuration
-				descendant:InputHoldBegin()
-
-				task.delay(holdTime, function()
-					if descendant and descendant.Parent then
-						descendant:InputHoldEnd()
-					end
-					using[descendant] = nil
-				end)
+			if descendant:IsA("ProximityPrompt") then
+				triggerPrompt(descendant)
 			end
 		end
 	end
@@ -243,12 +255,21 @@ local conn2 = RunService.RenderStepped:Connect(function()
 
 	cacheZones()
 
-	if alwaysWin and BEST:GetAttribute("MULT") == 2 then
+	if alwaysWin then
+		local isTwoX = BEST:GetAttribute("MULT") == 2
+
 		for _, zone in ipairs(Zones:GetChildren()) do
 			if zone:IsA("BasePart") then
 				if zone == BEST then
-					zone.Position = base_best_pos
-					zone.Size = Vector3.new(50, 50, 2)
+					if isTwoX then
+						zone.Position = base_best_pos
+						zone.Size = Vector3.new(50, 50, 2)
+					else
+						zone.Position = base_away_pos
+						if OriginalSizes[zone] then
+							zone.Size = OriginalSizes[zone]
+						end
+					end
 				else
 					zone.Position = base_away_pos
 				end
