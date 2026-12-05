@@ -182,8 +182,6 @@ end)
 
 local og_hold_dur = {}
 local using = {}
-local promptScanTimer = 0
-local PROMPT_SCAN_INTERVAL = 0.03
 
 local function restorePrompts()
 	for prompt, holdDuration in pairs(og_hold_dur) do
@@ -207,22 +205,17 @@ local function triggerPrompt(prompt)
 	using[prompt] = true
 	prompt:InputHoldBegin()
 
-    if prompt.HoldDuration > 0 then
-
-	task.delay(delayTime, function()
-		if prompt and prompt.Parent then
-			prompt:InputHoldEnd()
-		end
+	if prompt.HoldDuration > 0 then
+		task.delay(delayTime, function()
+			if prompt and prompt.Parent then
+				prompt:InputHoldEnd()
+			end
+			using[prompt] = nil
+		end)
+	else
+		prompt:InputHoldEnd()
 		using[prompt] = nil
-	end)
-
-else
-
-    prompt:InputHoldEnd()
-    using[prompt] = nil
-
-
-    end
+	end
 end
 
 local function getPromptWorldPos(prompt)
@@ -298,7 +291,7 @@ local function checkHoveredPrompts()
 	end
 end
 
-local conn = RunService.RenderStepped:Connect(function(dt)
+local conn = RunService.RenderStepped:Connect(function()
 	if not UI.Parent then
 		return
 	end
