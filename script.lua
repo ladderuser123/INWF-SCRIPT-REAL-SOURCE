@@ -1,7 +1,13 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local existingGui = PlayerGui:FindFirstChild("INWF_Script")
+if existingGui then
+	existingGui:Destroy()
+end
 
 local UI = Instance.new("ScreenGui")
 UI.Name = "INWF_Script"
@@ -87,7 +93,6 @@ InstPrompt.Name = "Instant_Prompt"
 InstPrompt.Position = UDim2.new(-0.002, 0, 0.262, 0)
 InstPrompt.Size = UDim2.new(0.4428, 0, 0.07235, 0)
 InstPrompt.Text = "Instant Prompts: OFF"
-InstPrompt.Parent = Frame
 InstPrompt.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 InstPrompt.BorderSizePixel = 0
 InstPrompt.Font = Enum.Font.SourceSans
@@ -97,69 +102,73 @@ InstPrompt.Parent = Frame
 
 local AutoPress = Instance.new("TextButton")
 AutoPress.Name = "Auto_Press_Prompts"
-AutoPress.Position = UDim2.new(-0.002, 0, 0.386, 0) -- +33 pattern
+AutoPress.Position = UDim2.new(-0.002, 0, 0.386, 0)
 AutoPress.Size = UDim2.new(0.4428, 0, 0.07235, 0)
 AutoPress.Text = "Auto Press Prompts: OFF"
-AutoPress.Parent = Frame
 AutoPress.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 AutoPress.BorderSizePixel = 0
 AutoPress.Font = Enum.Font.SourceSans
 AutoPress.TextColor3 = Color3.fromRGB(0, 0, 0)
 AutoPress.TextScaled = true
+AutoPress.Parent = Frame
 
+local alwaysWin = false
+local instantPrompts = false
+local autoPressPrompts = false
 
-local bool00 = false
-local bool01 = false
-local bool02 = false
 local base_best_pos = Vector3.new(72.07501220703125, 5.425000190734863, 319.0250244140625)
 local base_away_pos = Vector3.new(1000, 1000, 1000)
 local base_best_size = Vector3.new(1.799997091293335, 0.8500000238418579, 1.850000023841858)
 
-local Zones = workspace.Shop.FunMachine.Zones
-local BEST = Zones.BESTTTT
+local Zones = workspace:WaitForChild("Shop"):WaitForChild("FunMachine"):WaitForChild("Zones")
+local BEST = Zones:WaitForChild("BESTTTT")
+
 local OriginalPositions = {}
 local OriginalSizes = {}
 
-for _, zone in ipairs(Zones:GetChildren()) do
-	if zone:IsA("BasePart") then
-		OriginalPositions[zone] = zone.Position
-		OriginalSizes[zone] = zone.Size
+local function cacheZones()
+	for _, zone in ipairs(Zones:GetChildren()) do
+		if zone:IsA("BasePart") then
+			if not OriginalPositions[zone] then
+				OriginalPositions[zone] = zone.Position
+			end
+			if not OriginalSizes[zone] then
+				OriginalSizes[zone] = zone.Size
+			end
+		end
 	end
 end
 
-local function OnClick()
-	bool00 = not bool00
-
-	if bool00 then
-		Gamble.Text = "Always Win Gamble: ON"
-	else
-		Gamble.Text = "Always Win Gamble: OFF"
+local function restoreZones()
+	for zone, position in pairs(OriginalPositions) do
+		if zone and zone.Parent then
+			zone.Position = position
+			if OriginalSizes[zone] then
+				zone.Size = OriginalSizes[zone]
+			end
+		end
 	end
 end
 
-local function OnClick2()
-    bool01 = not bool01
+cacheZones()
 
-    if bool01 then
-        InstPrompt.Text = "Instant Prompts: ON"
-    else
-        InstPrompt.Text = "Instant Prompts: OFF"
-    end
-end
+Gamble.MouseButton1Click:Connect(function()
+	alwaysWin = not alwaysWin
+	Gamble.Text = alwaysWin and "Always Win Gamble: ON" or "Always Win Gamble: OFF"
+	if not alwaysWin then
+		restoreZones()
+	end
+end)
 
-local function OnClick3()
-    bool02 = not bool02
+InstPrompt.MouseButton1Click:Connect(function()
+	instantPrompts = not instantPrompts
+	InstPrompt.Text = instantPrompts and "Instant Prompts: ON" or "Instant Prompts: OFF"
+end)
 
-    if bool02 then
-        AutoPress.Text = "Auto Press Prompts: ON"
-    else
-        AutoPress.Text = "Auto Press Prompts: OFF"
-    end
-end
-
-Gamble.MouseButton1Click:Connect(OnClick)
-InstPrompt.MouseButton1Click:Connect(OnClick2)
-AutoPress.MouseButton1Click:Connect(OnClick3)
+AutoPress.MouseButton1Click:Connect(function()
+	autoPressPrompts = not autoPressPrompts
+	AutoPress.Text = autoPressPrompts and "Auto Press Prompts: ON" or "Auto Press Prompts: OFF"
+end)
 
 Disable.MouseButton1Click:Connect(function()
 	Frame.Visible = false
@@ -173,119 +182,97 @@ end)
 
 local og_hold_dur = {}
 local using = {}
-local stop_bool00 = false
+local promptScanTimer = 0
+local PROMPT_SCAN_INTERVAL = 0.15
 
-local conn = RunService.RenderStepped:Connect(function()
+local function restorePrompts()
+	for prompt, holdDuration in pairs(og_hold_dur) do
+		if prompt and prompt.Parent then
+			prompt.HoldDuration = holdDuration
+		end
+	end
+	table.clear(og_hold_dur)
+end
+
+local conn = RunService.RenderStepped:Connect(function(dt)
 	if not UI.Parent then
 		return
 	end
 
-    if BEST:GetAttribute("MULT") == 2 then
-        stop_bool00 = false
-    else
-        stop_bool00 = true
-    end
+	promptScanTimer += dt
+	if promptScanTimer < PROMPT_SCAN_INTERVAL then
+		return
+	end
+	promptScanTimer = 0
 
-    if bool01 then
-        for _, descendant in ipairs(workspace:GetDescendants()) do
-            if descendant:IsA("ProximityPrompt") then
-                if not og_hold_dur[descendant] then
-                    og_hold_dur[descendant] = descendant.HoldDuration
-                end
+	if instantPrompts then
+		for _, descendant in ipairs(workspace:GetDescendants()) do
+			if descendant:IsA("ProximityPrompt") then
+				if og_hold_dur[descendant] == nil then
+					og_hold_dur[descendant] = descendant.HoldDuration
+				end
+				descendant.HoldDuration = 0
+			end
+		end
+	elseif next(og_hold_dur) ~= nil then
+		restorePrompts()
+	end
 
-                descendant.HoldDuration = 0
-            end
-        end
-    else
-        for descendant, hold_duration in pairs(og_hold_dur) do
-            if descendant.Parent then
-                descendant.HoldDuration = hold_duration
-            end
-        end
+	if autoPressPrompts then
+		for _, descendant in ipairs(workspace:GetDescendants()) do
+			if descendant:IsA("ProximityPrompt") and not using[descendant] then
+				using[descendant] = true
+				local holdTime = descendant.HoldDuration
+				descendant:InputHoldBegin()
 
-        og_hold_dur = {}
-    end
-
-    if bool02 then
-        for _, descendant in ipairs(workspace:GetDescendants()) do
-            if descendant:IsA("ProximityPrompt") then
-                if table.find(using, descendant) then
-                    continue
-                end
-
-                descendant:InputHoldBegin()
-
-                table.insert(using, descendant)
-
-                task.delay(descendant.HoldDuration, function()
-                    descendant:InputHoldEnd()
-                    table.remove(using, table.find(using, descendant))
-                end)
-            end
-        end
-    end
+				task.delay(holdTime, function()
+					if descendant and descendant.Parent then
+						descendant:InputHoldEnd()
+					end
+					using[descendant] = nil
+				end)
+			end
+		end
+	end
 end)
 
 local conn2 = RunService.RenderStepped:Connect(function()
-    if not UI.Parent then
-        return
-    end
+	if not UI.Parent then
+		return
+	end
 
-    if bool00 and not stop_bool00 then
-        for _, zone in ipairs(Zones:GetChildren()) do
-            if zone:IsA("BasePart") then
+	cacheZones()
 
-                if zone == BEST then
-                    if zone:GetAttribute("MULT") == 2 then
-                        zone.Position = base_best_pos
-                        zone.Size = Vector3.new(50, 50, 2)
-                    else
-                        zone.Position = base_away_pos
-                        zone.Size = base_best_size
-                    end
-                else
-                                    if not OriginalPositions[zone] then
-                    OriginalPositions[zone] = zone.Position
-                end
-
-                zone.Position = base_away_pos
-                end
-            end
-        end
-    else
-        for zone, position in pairs(OriginalPositions) do
-            if zone.Parent then
-                zone.Position = position
-                zone.Size = OriginalSizes[zone]
-            end
-        end
-    end
+	if alwaysWin and BEST:GetAttribute("MULT") == 2 then
+		for _, zone in ipairs(Zones:GetChildren()) do
+			if zone:IsA("BasePart") then
+				if zone == BEST then
+					zone.Position = base_best_pos
+					zone.Size = Vector3.new(50, 50, 2)
+				else
+					zone.Position = base_away_pos
+				end
+			end
+		end
+	else
+		restoreZones()
+	end
 end)
 
 Delete.MouseButton1Click:Connect(function()
-    conn:Disconnect()
-    conn2:Disconnect()
+	conn:Disconnect()
+	conn2:Disconnect()
 
-    for zone, position in pairs(OriginalPositions) do
-        if zone.Parent then
-            zone.Position = position
-            zone.Size = OriginalSizes[zone]
-        end
-    end
+	restoreZones()
+	restorePrompts()
+	table.clear(using)
 
-    for desc, hold_duration in pairs(og_hold_dur) do
-        if desc.Parent then
-            desc.HoldDuration = hold_duration
-        end
-    end
+	if BEST and BEST.Parent then
+		BEST.Position = base_best_pos
+		BEST.Size = base_best_size
+	end
 
-    og_hold_dur = {}
-    using = {}
-
-    BEST.Position = base_best_pos
-    BEST.Size = base_best_size
-
-    UI:Destroy()
+	UI:Destroy()
 end)
 
 UI.Parent = PlayerGui
