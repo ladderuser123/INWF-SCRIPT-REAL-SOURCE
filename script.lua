@@ -201,21 +201,18 @@ local function triggerPrompt(prompt)
 		return
 	end
 
-	local delayTime = math.max(0, prompt.HoldDuration) + 0.05
+	local holdDuration = math.max(0, prompt.HoldDuration)
+	local delayTime = holdDuration > 0 and (holdDuration + 0.05) or 0.02
+
 	using[prompt] = true
 	prompt:InputHoldBegin()
 
-	if prompt.HoldDuration > 0 then
-		task.delay(delayTime, function()
-			if prompt and prompt.Parent then
-				prompt:InputHoldEnd()
-			end
-			using[prompt] = nil
-		end)
-	else
-		prompt:InputHoldEnd()
+	task.delay(delayTime, function()
+		if prompt and prompt.Parent then
+			prompt:InputHoldEnd()
+		end
 		using[prompt] = nil
-	end
+	end)
 end
 
 local function getPromptWorldPos(prompt)
@@ -233,7 +230,19 @@ local function getPromptWorldPos(prompt)
 	return nil
 end
 
-local function isHoveringPrompt(camera, prompt, centerScreen, maxPixelRadius)
+local function getCharacterPos()
+	local character = LocalPlayer.Character
+	if not character then
+		return nil
+	end
+	local root = character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart
+	if root then
+		return root.Position
+	end
+	return character:GetPivot().Position
+end
+
+local function isHoveringPrompt(camera, charPos, prompt, centerScreen, maxPixelRadius)
 	if not prompt:IsA("ProximityPrompt") or not prompt.Enabled then
 		return false
 	end
@@ -243,10 +252,17 @@ local function isHoveringPrompt(camera, prompt, centerScreen, maxPixelRadius)
 		return false
 	end
 
+	if charPos then
+		local charDist = (worldPos - charPos).Magnitude
+		if charDist > prompt.MaxActivationDistance then
+			return false
+		end
+	end
+
 	local camPos = camera.CFrame.Position
 	local toPos = worldPos - camPos
-	local dist = toPos.Magnitude
-	if dist > prompt.MaxActivationDistance or dist <= 0 then
+	local camDist = toPos.Magnitude
+	if camDist <= 0 then
 		return false
 	end
 
@@ -263,7 +279,7 @@ local function isHoveringPrompt(camera, prompt, centerScreen, maxPixelRadius)
 	if prompt.RequiresLineOfSight then
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = { LocalPlayer.Character, prompt.Parent }
+		params.FilterDescendantsInstances = { LocalPlayer.Character, prompt.Parent, prompt.Parent and prompt.Parent.Parent }
 		local hit = workspace:Raycast(camPos, toPos, params)
 		if hit then
 			return false
@@ -279,12 +295,13 @@ local function checkHoveredPrompts()
 		return
 	end
 
+	local charPos = getCharacterPos()
 	local viewportSize = camera.ViewportSize
 	local centerScreen = Vector2.new(viewportSize.X * 0.5, viewportSize.Y * 0.5)
-	local maxPixelRadius = math.min(viewportSize.X, viewportSize.Y) * 0.08
+	local maxPixelRadius = math.min(viewportSize.X, viewportSize.Y) * 0.14
 
 	for _, descendant in ipairs(workspace:GetDescendants()) do
-		if descendant:IsA("ProximityPrompt") and isHoveringPrompt(camera, descendant, centerScreen, maxPixelRadius) then
+		if descendant:IsA("ProximityPrompt") and isHoveringPrompt(camera, charPos, descendant, centerScreen, maxPixelRadius) then
 			triggerPrompt(descendant)
 		end
 	end
