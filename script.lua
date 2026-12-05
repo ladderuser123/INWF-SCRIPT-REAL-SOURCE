@@ -182,8 +182,6 @@ end)
 
 local og_hold_dur = {}
 local using = {}
-local promptScanTimer = 0
-local PROMPT_SCAN_INTERVAL = 0.03
 
 local function restorePrompts()
 	for prompt, holdDuration in pairs(og_hold_dur) do
@@ -203,7 +201,7 @@ local function triggerPrompt(prompt)
 		return
 	end
 
-	local delayTime = math.max(0, prompt.HoldDuration) + 0.01
+	local delayTime = prompt.HoldDuration
 	using[prompt] = true
 	prompt:InputHoldBegin()
 
@@ -215,16 +213,10 @@ local function triggerPrompt(prompt)
 	end)
 end
 
-local conn = RunService.RenderStepped:Connect(function(dt)
+local conn = RunService.RenderStepped:Connect(function()
 	if not UI.Parent then
 		return
 	end
-
-	promptScanTimer += dt
-	if promptScanTimer < PROMPT_SCAN_INTERVAL then
-		return
-	end
-	promptScanTimer = 0
 
 	if instantPrompts then
 		for _, descendant in ipairs(workspace:GetDescendants()) do
