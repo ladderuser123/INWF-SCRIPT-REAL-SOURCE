@@ -129,10 +129,10 @@ local OriginalSizes = {}
 local function cacheZones()
 	for _, zone in ipairs(Zones:GetChildren()) do
 		if zone:IsA("BasePart") then
-			if not OriginalPositions[zone] then
+			if OriginalPositions[zone] == nil then
 				OriginalPositions[zone] = zone.Position
 			end
-			if not OriginalSizes[zone] then
+			if OriginalSizes[zone] == nil then
 				OriginalSizes[zone] = zone.Size
 			end
 		end
