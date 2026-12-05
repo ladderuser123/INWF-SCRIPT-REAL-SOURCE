@@ -112,6 +112,49 @@ AutoPress.TextColor3 = Color3.fromRGB(0, 0, 0)
 AutoPress.TextScaled = true
 AutoPress.Parent = Frame
 
+local GoToShop = Instance.new("TextButton")
+GoToShop.Name = "Go_to_shop"
+GoToShop.Position = UDim2.new(-0.002, 0, 0.51, 0)
+GoToShop.Size = UDim2.new(0.4428, 0, 0.07235, 0)
+GoToShop.Text = "Go to shop"
+GoToShop.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+GoToShop.BorderSizePixel = 0
+GoToShop.Font = Enum.Font.SourceSans
+GoToShop.TextColor3 = Color3.fromRGB(0, 0, 0)
+GoToShop.TextScaled = true
+GoToShop.Parent = Frame
+
+local GoToLobby = Instance.new("TextButton")
+GoToLobby.Name = "Go_to_lobby"
+GoToLobby.Position = UDim2.new(-0.002, 0, 0.634, 0)
+GoToLobby.Size = UDim2.new(0.4428, 0, 0.07235, 0)
+GoToLobby.Text = "Go to lobby"
+GoToLobby.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+GoToLobby.BorderSizePixel = 0
+GoToLobby.Font = Enum.Font.SourceSans
+GoToLobby.TextColor3 = Color3.fromRGB(0, 0, 0)
+GoToLobby.TextScaled = true
+GoToLobby.Parent = Frame
+
+local shopPos = Vector3.new(34, 4, 373)
+local lobbyPos = Vector3.new(151, 4, -164)
+
+local function teleportCharacter(targetPos)
+	local character = LocalPlayer.Character
+	if not character then
+		return
+	end
+	character:PivotTo(CFrame.new(targetPos))
+end
+
+GoToShop.MouseButton1Click:Connect(function()
+	teleportCharacter(shopPos)
+end)
+
+GoToLobby.MouseButton1Click:Connect(function()
+	teleportCharacter(lobbyPos)
+end)
+
 local alwaysWin = false
 local instantPrompts = false
 local autoPressPrompts = false
