@@ -186,29 +186,6 @@ local conn = RunService.RenderStepped:Connect(function()
         stop_bool00 = true
     end
 
-	if bool00 and not stop_bool00 then
-		for _, zone in ipairs(Zones:GetChildren()) do
-			if zone:IsA("BasePart") and zone ~= BEST then
-				zone.Position = base_away_pos
-			end
-		end
-
-		if BEST:GetAttribute("MULT") ~= 2 then
-			BEST.Position = base_away_pos
-            stop_bool00 = true
-		end
-
-		BEST.Position = base_best_pos
-		BEST.Size = Vector3.new(50, 50, 2)
-	else
-		for zone, position in pairs(OriginalPositions) do
-			if zone.Parent then
-				zone.Position = position
-				zone.Size = OriginalSizes[zone]
-			end
-		end
-	end
-
     if bool01 then
         for _, descendant in ipairs(workspace:GetDescendants()) do
             if descendant:IsA("ProximityPrompt") then
@@ -249,32 +226,27 @@ local conn = RunService.RenderStepped:Connect(function()
     end
 end)
 
-while bool00 and not stop_bool00 do
-    	if bool00 and not stop_bool00 then
-		for _, zone in ipairs(Zones:GetChildren()) do
-			if zone:IsA("BasePart") and zone ~= BEST then
-				zone.Position = base_away_pos
-			end
-		end
+RunService.RenderStepped:Connect(function()
+    if not UI.Parent then
+        return
+    end
 
-		if BEST:GetAttribute("MULT") ~= 2 then
-			BEST.Position = base_away_pos
-            stop_bool00 = true
-		end
-
-		BEST.Position = base_best_pos
-		BEST.Size = Vector3.new(50, 50, 2)
-	else
-		for zone, position in pairs(OriginalPositions) do
-			if zone.Parent then
-				zone.Position = position
-				zone.Size = OriginalSizes[zone]
-			end
-		end
-	end
-
-    task.wait()
-end
+    if bool00 and not stop_bool00 then
+        for zone, position in pairs(OriginalPositions) do
+            if zone.Parent then
+                zone.Position = base_best_pos
+                zone.Size = base_best_size
+            end
+        end
+    else
+        for zone, position in pairs(OriginalPositions) do
+            if zone.Parent then
+                zone.Position = position
+                zone.Size = OriginalSizes[zone]
+            end
+        end
+    end
+end)
 
 Delete.MouseButton1Click:Connect(function()
     conn:Disconnect()
