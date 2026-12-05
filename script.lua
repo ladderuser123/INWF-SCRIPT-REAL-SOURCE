@@ -203,9 +203,11 @@ local function triggerPrompt(prompt)
 		return
 	end
 
-	local delayTime = math.max(0, prompt.HoldDuration) + 0.01
+	local delayTime = math.max(0, prompt.HoldDuration) + 0.05
 	using[prompt] = true
 	prompt:InputHoldBegin()
+
+    if prompt.HoldDuration > 0 then
 
 	task.delay(delayTime, function()
 		if prompt and prompt.Parent then
@@ -213,6 +215,14 @@ local function triggerPrompt(prompt)
 		end
 		using[prompt] = nil
 	end)
+
+else
+
+    prompt:InputHoldEnd()
+    using[prompt] = nil
+
+
+    end
 end
 
 local function getPromptWorldPos(prompt)
@@ -292,12 +302,6 @@ local conn = RunService.RenderStepped:Connect(function(dt)
 	if not UI.Parent then
 		return
 	end
-
-	promptScanTimer += dt
-	if promptScanTimer < PROMPT_SCAN_INTERVAL then
-		return
-	end
-	promptScanTimer = 0
 
 	if instantPrompts then
 		for _, descendant in ipairs(workspace:GetDescendants()) do
